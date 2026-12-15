@@ -1,0 +1,36 @@
+name: Build Kiosk Browser (PS4 homebrew)
+
+# Compila só a pasta kiosk_browser/ -- não mexe no toolchain em si.
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - 'kiosk_browser/**'
+      - '.github/workflows/kiosk-browser-build.yml'
+  workflow_dispatch: {}
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container:
+      image: ghcr.io/openorbis/ps4toolchain:latest
+
+    steps:
+      - name: Baixar o código do repositório
+        uses: actions/checkout@v4
+
+      - name: Compilar (make)
+        working-directory: kiosk_browser
+        run: |
+          export OO_PS4_TOOLCHAIN=/opt/ps4toolchain
+          make
+
+      - name: Subir os arquivos gerados (.pkg e .elf)
+        uses: actions/upload-artifact@v4
+        with:
+          name: kiosk-browser-ps4-build
+          path: |
+            kiosk_browser/build/*.pkg
+            kiosk_browser/build/*.elf
+            kiosk_browser/build/eboot.bin
+          if-no-files-found: error
