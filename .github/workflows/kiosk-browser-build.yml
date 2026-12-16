@@ -57,6 +57,22 @@ jobs:
           echo "OO_PS4_TOOLCHAIN=$HOME/OpenOrbisSDK" >> "$GITHUB_ENV"
           echo "$HOME/OpenOrbisSDK/bin/linux" >> "$GITHUB_PATH"
 
+      - name: Compat libssl 1.1 para o PkgTool.Core (.NET)
+        # O PkgTool.Core (ferramenta .NET do próprio SDK) procura
+        # libssl.so.1.1/libcrypto.so.1.1 especificamente, mas o runner atual
+        # só tem libssl3 nos repositórios. Criamos symlinks de compatibilidade
+        # apontando pra libssl3 (API compatível o suficiente pro runtime do
+        # .NET), em vez de tentar instalar um pacote que não existe mais.
+        run: |
+          sudo apt-get install -y --no-install-recommends libssl3
+          SSL_LIB=$(ldconfig -p | grep -oP '/\S*libssl\.so\.3\S*' | head -n1)
+          CRYPTO_LIB=$(ldconfig -p | grep -oP '/\S*libcrypto\.so\.3\S*' | head -n1)
+          echo "libssl3: $SSL_LIB"
+          echo "libcrypto3: $CRYPTO_LIB"
+          sudo ln -sf "$SSL_LIB" /usr/lib/x86_64-linux-gnu/libssl.so.1.1
+          sudo ln -sf "$CRYPTO_LIB" /usr/lib/x86_64-linux-gnu/libcrypto.so.1.1
+          sudo ldconfig
+
       - name: Conferir o toolchain baixado
         run: |
           echo "OO_PS4_TOOLCHAIN=$OO_PS4_TOOLCHAIN"
