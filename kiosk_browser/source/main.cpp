@@ -15,8 +15,14 @@
 // visible on real hardware.
 
 #include <cstdio>
+#include <sstream>
 #include <graphics.h>
 #include "web_browser_dialog.h"
+
+// graphics.h / log.h (toolchain's samples/_common helpers) declare this
+// stream as extern and expect exactly one translation unit in the app to
+// define it - every official sample does the same in its own main.cpp.
+std::stringstream debugLogStream;
 
 namespace
 {
