@@ -58,20 +58,19 @@ jobs:
           echo "$HOME/OpenOrbisSDK/bin/linux" >> "$GITHUB_PATH"
 
       - name: Compat libssl 1.1 para o PkgTool.Core (.NET)
-        # O PkgTool.Core (ferramenta .NET do próprio SDK) procura
-        # libssl.so.1.1/libcrypto.so.1.1 especificamente, mas o runner atual
-        # só tem libssl3 nos repositórios. Criamos symlinks de compatibilidade
-        # apontando pra libssl3 (API compatível o suficiente pro runtime do
-        # .NET), em vez de tentar instalar um pacote que não existe mais.
+        # O PkgTool.Core (ferramenta .NET do próprio SDK) precisa da API
+        # real do OpenSSL 1.1 (símbolos como ERR_put_error, removidos da
+        # API padrão do OpenSSL 3 que o runner atual tem). Um symlink pro
+        # libssl3 não basta - instalamos o pacote libssl1.1 de verdade a
+        # partir do old-releases.ubuntu.com (focal), que mantém pacotes
+        # antigos congelados mesmo depois de saírem do repositório atual.
         run: |
-          sudo apt-get install -y --no-install-recommends libssl3
-          SSL_LIB=$(ldconfig -p | grep -oP '/\S*libssl\.so\.3\S*' | head -n1)
-          CRYPTO_LIB=$(ldconfig -p | grep -oP '/\S*libcrypto\.so\.3\S*' | head -n1)
-          echo "libssl3: $SSL_LIB"
-          echo "libcrypto3: $CRYPTO_LIB"
-          sudo ln -sf "$SSL_LIB" /usr/lib/x86_64-linux-gnu/libssl.so.1.1
-          sudo ln -sf "$CRYPTO_LIB" /usr/lib/x86_64-linux-gnu/libcrypto.so.1.1
-          sudo ldconfig
+          echo "deb http://old-releases.ubuntu.com/ubuntu focal main universe" \
+            | sudo tee /etc/apt/sources.list.d/focal-libssl1.1.list
+          sudo apt-get update -o Dir::Etc::sourcelist="sources.list.d/focal-libssl1.1.list" -o Dir::Etc::sourceparts="-" -o APT::Get::List-Cleanup="0"
+          sudo apt-get install -y --no-install-recommends libssl1.1
+          sudo rm -f /etc/apt/sources.list.d/focal-libssl1.1.list
+          ls -la /usr/lib/x86_64-linux-gnu/libssl.so.1.1 /usr/lib/x86_64-linux-gnu/libcrypto.so.1.1
 
       - name: Conferir o toolchain baixado
         run: |
