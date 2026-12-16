@@ -33,7 +33,11 @@ LIBMODULES  := $(wildcard sce_module/*)
 
 # Root vars
 TOOLCHAIN   := $(OO_PS4_TOOLCHAIN)
-COMMONDIR   := $(TOOLCHAIN)/samples/_common
+# graphics.h/graphics.cpp live in the toolchain repo itself
+# (samples/_common), not inside the downloaded SDK release tarball
+# (which only ships bin/include/lib/link.x). The CI job checks out the
+# full repo, so this repo-relative path is what actually exists there.
+COMMONDIR   := ../samples/_common
 INTDIR      := x64/Debug
 
 # Define objects to build. graphics.cpp is the toolchain's own Scene2D
