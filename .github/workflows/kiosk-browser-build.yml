@@ -3,7 +3,7 @@ name: Build Kiosk Browser (PS4 homebrew)
 # Compila só a pasta kiosk_browser/ -- não mexe no toolchain em si.
 on:
   push:
-    branches: [ main ]
+    branches: [ master ]
     paths:
       - 'kiosk_browser/**'
       - '.github/workflows/kiosk-browser-build.yml'
@@ -12,25 +12,32 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    # Imagem oficial publicada pelo próprio projeto OpenOrbis (ver
+    # .github/workflows/docker.yml e Dockerfile na raiz deste repositório):
+    # já vem com clang/lld, a SDK baixada em /lib/OpenOrbisSDK e PATH
+    # configurado, então OO_PS4_TOOLCHAIN já existe pronto no container.
     container:
-      image: ghcr.io/openorbis/ps4toolchain:latest
+      image: openorbisofficial/toolchain:latest
 
     steps:
       - name: Baixar o código do repositório
         uses: actions/checkout@v4
 
+      - name: Conferir o toolchain disponível na imagem
+        run: |
+          echo "OO_PS4_TOOLCHAIN=$OO_PS4_TOOLCHAIN"
+          ls "$OO_PS4_TOOLCHAIN/bin/linux" | head -20
+
       - name: Compilar (make)
         working-directory: kiosk_browser
-        run: |
-          export OO_PS4_TOOLCHAIN=/opt/ps4toolchain
-          make
+        run: make
 
-      - name: Subir os arquivos gerados (.pkg e .elf)
+      - name: Subir os arquivos gerados (.pkg, .elf, eboot)
         uses: actions/upload-artifact@v4
         with:
           name: kiosk-browser-ps4-build
           path: |
-            kiosk_browser/build/*.pkg
-            kiosk_browser/build/*.elf
-            kiosk_browser/build/eboot.bin
+            kiosk_browser/*.pkg
+            kiosk_browser/x64/Debug/*.elf
+            kiosk_browser/eboot.bin
           if-no-files-found: error
