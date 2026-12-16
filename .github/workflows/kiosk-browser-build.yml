@@ -26,13 +26,18 @@ jobs:
       - name: Baixar o código do repositório
         uses: actions/checkout@v4
 
-      - name: Instalar clang/lld (mesma versão do Dockerfile oficial)
+      - name: Instalar clang/lld
+        # O Dockerfile oficial do projeto fixa clang-12/lld-12/llvm-12, mas
+        # esses pacotes não existem mais nos repositórios do runner atual
+        # (Ubuntu 26.04). O alvo de compilação (x86_64-pc-freebsd12-elf) é
+        # só uma convenção de nome de triple - não depende de um sysroot
+        # real do FreeBSD (isso vem do -isysroot apontando pro próprio SDK
+        # da OpenOrbis), então qualquer clang/lld atual do Ubuntu serve.
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends clang-12 lld-12 llvm-12
-          sudo ln -sf /usr/bin/clang-12   /usr/local/bin/clang
-          sudo ln -sf /usr/bin/clang++-12 /usr/local/bin/clang++
-          sudo ln -sf /usr/bin/ld.lld-12  /usr/local/bin/ld.lld
+          sudo apt-get install -y --no-install-recommends clang lld llvm
+          clang --version
+          ld.lld --version
 
       - name: Baixar o OpenOrbis PS4 Toolchain ${{ env.OO_TOOLCHAIN_VERSION }}
         run: |
