@@ -16,8 +16,13 @@ jobs:
     # .github/workflows/docker.yml e Dockerfile na raiz deste repositório):
     # já vem com clang/lld, a SDK baixada em /lib/OpenOrbisSDK e PATH
     # configurado, então OO_PS4_TOOLCHAIN já existe pronto no container.
+    # A imagem roda por padrão com o usuário não-root "orbis" (ver
+    # Dockerfile deste repositório), o que impede o runner do Actions de
+    # escrever seus próprios arquivos temporários. --user root contorna
+    # isso sem afetar OO_PS4_TOOLCHAIN/PATH, que já vêm fixados via ENV.
     container:
       image: openorbisofficial/toolchain:latest
+      options: --user root
 
     steps:
       - name: Baixar o código do repositório
