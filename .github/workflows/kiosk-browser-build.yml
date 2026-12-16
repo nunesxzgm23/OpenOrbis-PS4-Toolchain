@@ -33,9 +33,14 @@ jobs:
         # só uma convenção de nome de triple - não depende de um sysroot
         # real do FreeBSD (isso vem do -isysroot apontando pro próprio SDK
         # da OpenOrbis), então qualquer clang/lld atual do Ubuntu serve.
+        #
+        # libicu: o PkgTool.Core (ferramenta .NET do próprio SDK, usada
+        # pelo Makefile para gerar param.sfo/.pkg) precisa da ICU para
+        # globalização; sem ela o runner atual mata o processo com
+        # "Couldn't find a valid ICU package installed on the system".
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends clang lld llvm
+          sudo apt-get install -y --no-install-recommends clang lld llvm libicu-dev
           clang --version
           ld.lld --version
 
@@ -61,6 +66,11 @@ jobs:
 
       - name: Compilar (make)
         working-directory: kiosk_browser
+        env:
+          # Rede de segurança caso o pacote libicu-dev não seja suficiente
+          # neste runner: faz o PkgTool.Core (.NET) rodar sem globalização
+          # em vez de abortar por falta de ICU.
+          DOTNET_SYSTEM_GLOBALIZATION_INVARIANT: "1"
         run: make
 
       - name: Subir os arquivos gerados (.pkg, .elf, eboot)
